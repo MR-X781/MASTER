@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>100 நிலைகள்: தீக்குச்சி புதிர் விளையாட்டு (Time Attack Edition)</title>
+    <style>
+        :root {
+            --board-bg: #1e4620; 
+            --board-border: #5c4033;
+        }
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background-color: #121212;
+            color: #fff;
+            text-align: center;
+            margin: 0;
+            padding: 10px;
+            user-select: none;
+        }
+        
+        .modal {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.9);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+        .modal-content {
+            background: #1a1a2e;
+            padding: 25px;
+            border-radius: 15px;
+            max-width: 400px;
+            width: 90%;
+            border: 2px solid #e94560;
+        }
+        .modal-content h2 { color: #f1c40f; margin-top: 0; }
+        .modal-content ul { text-align: left; line-height: 1.6; font-size: 14px;}
+        .input-field {
+            width: 80%;
+            padding: 10px;
+            margin: 15px 0;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+            font-size: 16px;
+            background: #fff;
+            color: #000;
+        }
+
+        .header-panel {
+            display: flex;
+            justify-content: space-around;
+            max-width: 650px;
+            margin: 5px auto;
+            font-size: 15px;
+            background: #1a1a2e;
+            padding: 8px;
+            border-radius: 8px;
+            border: 1px solid #333;
+        }
+        .highlight { color: #f1c40f; font-weight: bold; }
+        .timer-highlight { color: #e74c3c; font-weight: bold; font-size: 18px; }
+
+        #game-board {
+            position: relative;
+            width: 650px;
+            height: 240px;
+            background-color: var(--board-bg);
+            background-image: radial-gradient(rgba(255,255,255,0.05) 15%, transparent 16%);
+            background-size: 16px 16px;
+            margin: 15px auto;
+            border-radius: 10px;
+            border: 12px solid var(--board-border);
+            box-shadow: inset 0 0 30px rgba(0,0,0,0.7), 0 10px 20px rgba(0,0,0,0.5);
+        }
+
+        .matchstick {
+            position: absolute;
+            background: linear-gradient(to right, #f39c12, #d35400);
+            border-radius: 3px;
+            cursor: pointer;
+            z-index: 5;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.4);
+            transition: transform 0.1s ease;
+        }
+        .matchstick::after {
+            content: '';
+            position: absolute;
+            background-color: #c0392b;
+            border-radius: 50%;
+        }
+        
+        .matchstick.h { width: 44px; height: 7px; }
+        .matchstick.h::after { width: 10px; height: 9px; right: -4px; top: -1px; }
+        .matchstick.v { width: 7px; height: 44px; }
+        .matchstick.v::after { width: 9px; height: 10px; top: -4px; left: -1px; }
+
+        .matchstick.selected {
+            background: linear-gradient(to right, #2ecc71, #27ae60) !important;
+            box-shadow: 0 0 15px #2ecc71;
+            transform: scale(1.1);
+        }
+
+        .drop-zone {
+            position: absolute;
+            z-index: 2;
+            border-radius: 3px;
+            cursor: pointer;
+        }
+        .drop-zone.h { width: 44px; height: 7px; background-color: rgba(255, 255, 255, 0.05); border: 1px dashed rgba(255,255,255,0.2); }
+        .drop-zone.v { width: 7px; height: 44px; background-color: rgba(255, 255, 255, 0.05); border: 1px dashed rgba(255,255,255,0.2); }
+        .drop-zone:hover { background-color: rgba(241, 196, 15, 0.2); }
+
+        .controls { margin-top: 10px; }
+        .btn {
+            background-color: #e94560;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            font-size: 15px;
+            font-weight: bold;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        .btn:hover { background-color: #ff6b81; }
+        .btn-next { background-color: #2ecc71; }
+        .btn-next:hover { background-color: #27ae60; }
+
+        #msg { font-size: 18px; font-weight: bold; margin-top: 10px; min-height: 25px; }
+
+        /* லீடர்போர்டு பாக்ஸ் - ஆரம்பத்தில் மறைக்கப்பட்டிருக்கும் */
+        .leaderboard-box {
+            display: none; 
+            max-width: 650px;
+            margin: 15px auto;
+            background: #16213e;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #0f3460;
+        }
+        .leaderboard-table {
+            width: 100%;
+            margin-top: 10px;
+            border-collapse: collapse;
+        }
+        .leaderboard-table th, .leaderboard-table td {
+            padding: 8px;
+            border-bottom: 1px solid #333;
+            text-align: center;
+        }
+        .leaderboard-table th { color: #f1c40f; }
+
+        @media (max-width: 660px) {
+            #game-board { transform: scale(0.65); margin: -30px auto; }
+            .controls { margin-top: -10px; }
+            .header-panel { font-size: 12px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- தொடக்க திரை மாடல் -->
+    <div class="modal" id="start-modal">
+        <div class="modal-content">
+            <h2>🔥 20s நேர சவால்! 🔥</h2>
+            <ul>
+                <li>ஒவ்வொரு புதிருக்கும் உங்களுக்குச் சரியாக <b>20 வினாடிகள்</b> மட்டுமே வழங்கப்படும்.</li>
+                <li>நேரம் முடிவடைந்தால் நீங்கள் <b>OUT (ஆட்டம் இழப்பீர்கள்)</b>.</li>
+                <li>குச்சியைத் தொட்டு, பிறகு காலி இடத்தை தொட்டு நகர்த்தவும்.</li>
+            </ul>
+            <input type="text" class="input-field" id="player-name-input" placeholder="உங்கள் பெயரை உள்ளிடவும்..." maxlength="15">
+            <br>
+            <button class="btn" onclick="startGame()">விளையாட்டைத் தொடங்கு</button>
+        </div>
+    </div>
+
+    <!-- கேம் ஓவர் மாடல் -->
+    <div class="modal" id="gameover-modal" style="display:none;">
+        <div class="modal-content" style="max-width: 500px;">
+            <h2 style="color: #e74c3c;">❌ GAME OVER! ❌</h2>
+            <p id="gameover-msg"></p>
+            
+            <div id="modal-leaderboard" style="margin-top:15px; text-align:left;">
+                <h3 style="color: #f1c40f; text-align:center;">🏆 லீடர் போர்டு</h3>
+                <table class="leaderboard-table">
+                    <thead>
+                        <tr>
+                            <th>இடம்</th>
+                            <th>பெயர்</th>
+                            <th>நிலைகள்</th>
+                        </tr>
+                    </thead>
+                    <tbody id="leaderboard-body-modal"></tbody>
+                </table>
+            </div>
+            <br>
+            <button class="btn" onclick="restartWholeGame()">மீண்டும் முதவிலிருந்து விளையாடு</button>
+        </div>
+    </div>
+
+    <h1>🔥 ப்ரொஃபெஷனல் தீக்குச்சி சவால் (100 புதிர்கள்) 🔥</h1>
+    
+    <div class="header-panel">
+        <div>வீரர்: <span class="highlight" id="lbl-name">-</span></div>
+        <div>தரம்: <span class="highlight" id="lbl-rank">Junior</span></div>
+        <div>நிலை: <span class="highlight" id="lbl-level">1 / 100</span></div>
+        <div>மீதமுள்ள நேரம்: <span class="timer-highlight" id="lbl-timer">20s</span></div>
+    </div>
+
+    <div id="game-board"></div>
+
+    <div id="msg"></div>
+
+    <div class="controls">
+        <button class="btn" onclick="resetGame()">மீண்டும் தொடங்கு (Reset)</button>
+        <button class="btn btn-next" id="next-btn" onclick="nextLevel()" style="display:none;">அடுத்த நிலை ➡️</button>
+    </div>
+
+    <!-- பிரதான திரையில் உள்ள லீடர்போர்டு விளையாட்டு நேரத்தில் தெரியாது -->
+    <div class="leaderboard-box" id="main-leaderboard-box">
+        <h3>🏆 லீடர் போர்டு</h3>
+        <table class="leaderboard-table">
+            <thead>
+                <tr>
+                    <th>இடம்</th>
+                    <th>பெயர்</th>
+                    <th>முடிவு செய்த நிலைகள்</th>
+                </tr>
+            </thead>
+            <tbody id="leaderboard-body"></tbody>
+        </table>
+    </div>
+
+    <script>
+        const segMap = [
+            {type:'h', x:4, y:0}, {type:'v', x:0, y:4}, {type:'v', x:44, y:4},
+            {type:'h', x:4, y:44}, {type:'v', x:0, y:48}, {type:'v', x:44, y:48},
+            {type:'h', x:4, y:88}
+        ];
+
+        const numSegs = {
+            '0': [0, 1, 2, 4, 5, 6], '1': [2, 5], '2': [0, 2, 3, 4, 6], '3': [0, 2, 3, 5, 6],
+            '4': [1, 2, 3, 5], '5': [0, 1, 3, 5, 6], '6': [0, 1, 3, 4, 5, 6],
+            '7': [0, 2, 5], '8': [0, 1, 2, 3, 4, 5, 6], '9': [0, 1, 2, 3, 5, 6]
+        };
+
+        const signSegs = { '-': [0], '+': [0, 1], 'empty': [] };
+
+        const basePatterns = [
+            { start: ["6", "+", "4", "=", "4"] }, { start: ["3", "+", "5", "=", "5"] },
+            { start: ["9", "-", "3", "=", "8"] }, { start: ["5", "+", "7", "=", "2"] },
+            { start: ["0", "+", "4", "=", "9"] }, { start: ["8", "-", "4", "=", "6"] },
+            { start: ["9", "+", "5", "=", "4"] }, { start: ["3", "-", "1", "=", "7"] },
+            { start: ["6", "+", "1", "=", "5"] }, { start: ["5", "+", "2", "=", "9"] }
+        ];
+
+        const ranks = [
+            "Junior (1-10)", "Amateur (11-20)", "Semi-Pro (21-30)", "Professional (31-40)", 
+            "Expert (41-50)", "Master (51-60)", "Grandmaster (61-70)", "Legend (71-80)", 
+            "Mythic (81-90)", "Supreme Senior (91-100)"
+        ];
+
+        let levels = [];
+        let currentLevel = 0;
+        let playerName = "Guest";
+        let timerInterval = null;
+        let timeLeft = 20; // ஒவ்வொரு புதிருக்கும் 20 செகண்ட்ஸ்
+        
+        let originalGrid = [];
+        let currentGrid = [];
+        let selectedStickId = null;
+
+        function generate100Puzzles() {
+            levels = [];
+            for (let i = 0; i < 100; i++) {
+                let baseIndex = i % basePatterns.length;
+                let groupIndex = Math.floor(i / 10);
+                let base = basePatterns[baseIndex];
+                levels.push({
+                    start: [base.start[0], base.start[1], base.start[2], base.start[3], base.start[4]],
+                    rank: ranks[groupIndex]
+                });
+            }
+        }
+
+        function startGame() {
+            let inputName = document.getElementById('player-name-input').value.trim();
+            if(inputName) playerName = inputName;
+            document.getElementById('lbl-name').innerText = playerName;
+            document.getElementById('start-modal').style.display = 'none';
+            generate100Puzzles();
+            initLevel();
+        }
+
+        function startTimer() {
+            clearInterval(timerInterval);
+            timeLeft = 20; // 20 வினாடிகள் ரீசெட்
+            document.getElementById('lbl-timer').innerText = `${timeLeft}s`;
+            
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                document.getElementById('lbl-timer').innerText = `${timeLeft}s`;
+                
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    gameOver(); // டைம் முடிந்தால் அவுட்
+                }
+            }, 1000);
+        }
+
+        function gameOver() {
+            saveScore(); // அவுட் ஆனதும் ஸ்கோர் சேமிக்கப்படும்
+            document.getElementById('gameover-msg').innerHTML = `ஐயோ! நேரம் முடிந்தது. <b>${playerName}</b> அவுட்!<br>நீங்கள் கடந்த நிலைகள்: <b>${currentLevel}</b>`;
+            document.getElementById('gameover-modal').style.display = 'flex';
+            loadLeaderboard(); // லீடர்போர்டு காண்பிக்கப்படும்
+        }
+
+        function initLevel() {
+            document.getElementById('msg').innerHTML = "";
+            document.getElementById('next-btn').style.display = "none";
+            selectedStickId = null;
+            const lvl = levels[currentLevel];
+            document.getElementById('lbl-level').innerText = `${currentLevel + 1} / 100`;
+            document.getElementById('lbl-rank').innerText = lvl.rank;
+
+            currentGrid = [];
+            buildDigitGrid(50, lvl.start[0], 'n1');
+            buildSignGrid(150, lvl.start[1], 's1'); 
+            buildDigitGrid(230, lvl.start[2], 'n2');
+            buildFixedEqualsGrid(330, 's2');        
+            buildDigitGrid(410, lvl.start[4], 'n3');
+
+            originalGrid = JSON.parse(JSON.stringify(currentGrid));
+            renderBoard();
+            startTimer(); // டைமரைத் தொடங்கு
+        }
+
+        function buildDigitGrid(xOffset, digit, id) {
+            const active = numSegs[digit] || [];
+            for(let i=0; i<7; i++) {
+                currentGrid.push({
+                    id: `${id}_${i}`, type: segMap[i].type,
+                    x: xOffset + segMap[i].x, y: 60 + segMap[i].y,
+                    hasStick: active.includes(i), belongsTo: id, segIndex: i, isFixed: false
+                });
+            }
+        }
+
+        function buildSignGrid(xOffset, operator, id) {
+            const active = signSegs[operator] || [];
+            const layout = [{type: 'h', x: 0, y: 44}, {type: 'v', x: 18, y: 24}];
+            layout.forEach((stick, i) => {
+                currentGrid.push({
+                    id: `${id}_${i}`, type: stick.type,
+                    x: xOffset + stick.x, y: 60 + stick.y,
+                    hasStick: active.includes(i), belongsTo: id, segIndex: i, isFixed: false
+                });
+            });
+        }
+
+        function buildFixedEqualsGrid(xOffset, id) {
+            const layout = [{type: 'h', x: 0, y: 35}, {type: 'h', x: 0, y: 53}];
+            layout.forEach((stick, i) => {
+                currentGrid.push({
+                    id: `${id}_${i}`, type: stick.type,
+                    x: xOffset + stick.x, y: 60 + stick.y,
+                    hasStick: true, belongsTo: id, segIndex: i, isFixed: true
+                });
+            });
+        }
+
+        function renderBoard() {
+            const board = document.getElementById('game-board');
+            board.innerHTML = "";
+
+            currentGrid.forEach(item => {
+                const dz = document.createElement('div');
+                dz.className = `drop-zone ${item.type}`;
+                dz.style.left = item.x + 'px'; dz.style.top = item.y + 'px';
+                dz.dataset.id = item.id;
+                dz.addEventListener('click', () => handleZoneClick(item.id));
+                board.appendChild(dz);
+
+                if(item.hasStick) {
+                    const m = document.createElement('div');
+                    m.className = `matchstick ${item.type}`;
+                    if(selectedStickId === item.id) m.className += ' selected';
+                    
+                    m.style.left = item.x + 'px'; m.style.top = item.y + 'px';
+                    m.dataset.id = item.id;
+                    
+                    if (!item.isFixed) {
+                        m.addEventListener('click', (e) => {
+                            e.stopPropagation();
+                            handleStickClick(item.id);
+                        });
+                    } else {
+                        m.style.cursor = "default";
+                        m.style.background = "linear-gradient(to right, #f1c40f, #f39c12)"; 
+                    }
+                    board.appendChild(m);
+                }
+            });
+        }
+
+        function handleStickClick(id) {
+            if(selectedStickId === id) { selectedStickId = null; } 
+            else { selectedStickId = id; }
+            renderBoard();
+        }
+
+        function handleZoneClick(targetId) {
+            if (!selectedStickId) return;
+
+            let sourceSlot = currentGrid.find(g => g.id === selectedStickId);
+            let targetSlot = currentGrid.find(g => g.id === targetId);
+
+            if (!targetSlot.hasStick && !targetSlot.isFixed) {
+                sourceSlot.hasStick = false;
+                targetSlot.hasStick = true;
+
+                let moves = countDiffs();
+                if (moves > 1) {
+                    sourceSlot.hasStick = true;
+                    targetSlot.hasStick = false;
+                    document.getElementById('msg').innerHTML = "<span style='color:#e74c3c;'>ஒரு குச்சியை மட்டுமே நகர்த்த முடியும்!</span>";
+                } else {
+                    document.getElementById('msg').innerHTML = "";
+                }
+            }
+            
+            selectedStickId = null;
+            renderBoard();
+            checkEquation();
+        }
+
+        function countDiffs() {
+            let diffs = 0;
+            for(let i=0; i<currentGrid.length; i++) {
+                if(originalGrid[i].hasStick !== currentGrid[i].hasStick) diffs++;
+            }
+            return diffs / 2;
+        }
+
+        function getDigitFromGrid(id) {
+            let activeSegs = [];
+            currentGrid.forEach(g => { if(g.belongsTo === id && g.hasStick) activeSegs.push(g.segIndex); });
+            activeSegs.sort((a,b) => a-b);
+            for(let num in numSegs) {
+                let s = numSegs[num];
+                if(s.length === activeSegs.length && s.every((v,i) => v === activeSegs[i])) return parseInt(num);
+            }
+            return null; 
+        }
+
+        function getSignFromGrid(id) {
+            let activeSegs = [];
+            currentGrid.forEach(g => { if(g.belongsTo === id && g.hasStick) activeSegs.push(g.segIndex); });
+            activeSegs.sort((a,b) => a-b);
+            for(let sign in signSegs) {
+                let s = signSegs[sign];
+                if(s.length === activeSegs.length && s.every((v,i) => v === activeSegs[i])) return sign;
+            }
+            return null;
+        }
+
+        function checkEquation() {
+            let n1 = getDigitFromGrid('n1'); 
+            let sign = getSignFromGrid('s1'); 
+            let n2 = getDigitFromGrid('n2'); 
+            let n3 = getDigitFromGrid('n3');
+            let moves = countDiffs();
+
+            if (moves === 1) {
+                if (n1 !== null && sign !== null && n2 !== null && n3 !== null) {
+                    let isCorrect = false;
+                    if (sign === '+' && (n1 + n2 === n3)) isCorrect = true;
+                    if (sign === '-' && (n1 - n2 === n3)) isCorrect = true;
+
+                    if (isCorrect) {
+                        clearInterval(timerInterval); // விடை சரியானதும் டைமர் நிறுத்தப்படும்
+                        document.getElementById('msg').innerHTML = `<span style='color:#2ecc71;'>🎉 அற்புதம்! விடை: ${n1} ${sign} ${n2} = ${n3}</span>`;
+                        document.getElementById('next-btn').style.display = "inline-block";
+                        return;
+                    }
+                }
+                document.getElementById('msg').innerHTML = `<span style='color:#ff6b81;'>கணிதம் தவறானது. முயற்சி செய்க!</span>`;
+            }
+        }
+
+        // ஸ்கோரைச் சேமிக்கும் முறை (விளையாடாத போலிப் பெயர்கள் இல்லை)
+        function saveScore() {
+            if(playerName === "Guest" && currentLevel === 0) return; // விளையாடாமல் இருந்தால் சேமிக்காது
+            let leaderboard = JSON.parse(localStorage.getItem('matchstick_timer_leaderboard')) || [];
+            let record = { name: playerName, level: currentLevel };
+            
+            let existing = leaderboard.find(l => l.name === playerName);
+            if(existing) {
+                if(currentLevel > existing.level) existing.level = currentLevel;
+            } else { 
+                leaderboard.push(record); 
+            }
+            leaderboard.sort((a,b) => b.level - a.level);
+            localStorage.setItem('matchstick_timer_leaderboard', JSON.stringify(leaderboard));
+        }
+
+        // அவுட் ஆன பின் பாப்அப் மாடலுக்குள் லீடர்போர்டை லோடு செய்தல்
+        function loadLeaderboard() {
+            let leaderboard = JSON.parse(localStorage.getItem('matchstick_timer_leaderboard')) || [];
+            let tbodyModal = document.getElementById('leaderboard-body-modal'); 
+            tbodyModal.innerHTML = "";
+            
+            if(leaderboard.length === 0) {
+                tbodyModal.innerHTML = `<tr><td colspan="3">பதிவுகள் ஏதுமில்லை!</td></tr>`;
+                return;
+            }
+
+            leaderboard.slice(0, 5).forEach((player, i) => {
+                tbodyModal.innerHTML += `<tr><td>${i+1}</td><td>${player.name}</td><td>Level ${player.level}</td></tr>`;
+            });
+        }
+
+        function nextLevel() {
+            if(currentLevel < 99) { 
+                currentLevel++; 
+                initLevel(); 
+            } else { 
+                clearInterval(timerInterval); 
+                saveScore();
+                alert("🏆 பிரம்மிக்கத்தக்க வெற்றி! 100 நிலைகளையும் முடித்துவிட்டீர்கள்!"); 
+                gameOver();
+            }
+        }
+
+        function resetGame() { 
+            initLevel(); 
+        }
+
+        function restartWholeGame() {
+            document.getElementById('gameover-modal').style.display = 'none';
+            currentLevel = 0;
+            initLevel();
+        }
+    </script>
+</body>
+</html>
+
